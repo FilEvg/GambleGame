@@ -1,16 +1,16 @@
 (function () {
   // w — вес на барабане, pay — множитель общей ставки за 3, 4 и 5 в линии
   var symbols = [
-    { s: '🍒', w: 20, pay: [1.2, 3.5, 12] },
-    { s: '🍋', w: 19, pay: [1.2, 3.5, 12] },
-    { s: '🍇', w: 18, pay: [1.3, 4.5, 15] },
-    { s: '🍉', w: 17, pay: [1.3, 4.5, 15] },
-    { s: '🔔', w: 13, pay: [2.2, 7, 30] },
-    { s: '⭐', w: 11, pay: [2.8, 11, 45] },
-    { s: '💎', w: 8, pay: [5.5, 22, 110] },
-    { s: '7️⃣', w: 6, pay: [8, 40, 250] },
-    { s: 'W', w: 3, pay: [10, 50, 500], wild: true },
-    { s: 'S', w: 4, pay: [0, 0, 0], scatter: true }
+    { art: 'cherry', name: 'Вишня', w: 20, pay: [1.2, 3.5, 12] },
+    { art: 'lemon', name: 'Лимон', w: 19, pay: [1.2, 3.5, 12] },
+    { art: 'grape', name: 'Виноград', w: 18, pay: [1.3, 4.5, 15] },
+    { art: 'melon', name: 'Арбуз', w: 17, pay: [1.3, 4.5, 15] },
+    { art: 'bell', name: 'Колокол', w: 13, pay: [2.2, 7, 30] },
+    { art: 'star', name: 'Звезда', w: 11, pay: [2.8, 11, 45] },
+    { art: 'gem', name: 'Алмаз', w: 8, pay: [5.5, 22, 110] },
+    { art: 'seven', name: 'Семёрка', w: 6, pay: [8, 40, 250] },
+    { art: 'wild', name: 'Wild', w: 3, pay: [10, 50, 500], wild: true },
+    { art: 'scatter', name: 'Scatter', w: 4, pay: [0, 0, 0], scatter: true }
   ];
   var total = symbols.reduce(function (a, s) { return a + s.w; }, 0);
   var lines = [
@@ -60,35 +60,52 @@
     return { mult: mult, win: win, bonus: bonus };
   }
 
+  function paytable() {
+    return '<div class="slot-pays">' + symbols.map(function (s) {
+      var text = s.scatter ? '3+ = 10 фриспинов' : s.pay.join(' / ');
+      return '<span>' + G.art[s.art] + '<span><b>' + s.name + '</b><small>' + text + '</small></span></span>';
+    }).join('') + '</div>';
+  }
+
   G.games.register({
     id: 'slots',
     name: 'Slots (Слоты)',
     desc: '5 барабанов, 10 линий и фриспины',
+    cat: 'table',
+    color: '#d946ef',
     icon: '<rect x="2" y="4" width="17" height="16" rx="2"/><path d="M8 4v16M13 4v16M22 6v6"/>',
     rules: [
       '10 линий выплат, совпадения считаются слева направо от трёх символов.',
-      'W (Wild) заменяет любой символ, кроме S.',
-      'Три и более S (Scatter) дают 10 фриспинов с выигрышами ×2.',
-      'Выплаты за 3/4/5 (× ставки): ' + symbols.filter(function (s) { return !s.scatter; }).map(function (s) { return s.s + ' ' + s.pay.join('/'); }).join(', ') + '.',
-      'Максимальный выигрыш за бонус — x5000.'
+      'Wild заменяет любой символ, кроме Scatter.',
+      'Три и более Scatter дают 10 фриспинов с выигрышами ×2.',
+      'Максимальный выигрыш за спин вместе с бонусом — x5000.',
+      'Выплаты за 3 / 4 / 5 символов в линии (× общей ставки):'
     ],
+    get rulesExtra() { return paytable(); },
     mount: function (ctx) {
       var el = G.ui.el;
-      var status = ctx.stage.appendChild(el('div', 'muted', '10 линий'));
-      var reels = ctx.stage.appendChild(el('div', 'reels'));
-      var cells = [];
-      for (var r = 0; r < 3; r++) for (var c = 0; c < 5; c++) cells.push(reels.appendChild(el('div', 'cell')));
-      var busy = false;
+      var status = ctx.stage.appendChild(el('div', 'target-pill', '10 линий'));
+      var machine = ctx.stage.appendChild(el('div', 'reels'));
+      var reels = [], busy = false;
+      for (var c = 0; c < 5; c++) reels.push(machine.appendChild(el('div', 'reel')));
+      var counter = ctx.stage.appendChild(el('div', 'muted', 'Wild заменяет символы · 3 Scatter = бонус'));
 
-      function show(grid, win, stopped) {
-        cells.forEach(function (cell, i) {
-          var c = i % 5, r = Math.floor(i / 5);
-          var spinning = c >= stopped;
-          var v = spinning ? pick() : grid[c][r];
-          cell.textContent = symbols[v].s;
-          cell.className = 'cell' + (spinning ? ' spinning' : win && win[c + ':' + r] ? ' win' : '');
-        });
+      function cell(v, cls) { return '<div class="cell ' + (cls || '') + '">' + G.art[symbols[v].art] + '</div>'; }
+
+      // Лента барабана: сверху итоговые символы, ниже — пробегающие
+      function fill(c, column, previous, win) {
+        var html = column.map(function (v, r) { return cell(v, win && win[c + ':' + r] ? 'win' : ''); }).join('');
+        if (previous) {
+          for (var i = 0; i < 9 + c * 4; i++) html += cell(pick());
+          html += previous.map(function (v) { return cell(v); }).join('');
+        }
+        var count = previous ? 9 + c * 4 + 6 : 3;
+        reels[c].innerHTML = '<div class="strip" style="height:' + count / 3 * 100 + '%">' + html + '</div>';
+        return count;
       }
+
+      var shown = spinGrid();
+      shown.forEach(function (col, c) { fill(c, col); });
 
       var spin = ctx.button('Спин', 'gold', function () {
         if (busy) return;
@@ -105,7 +122,7 @@
           var gain = res.mult * (isFree ? 2 : 1);
           sum += gain;
           if (res.bonus) free = Math.min(50, free + 10);
-          rounds.push({ grid: grid, win: res.win, sum: sum, free: free, bonus: res.bonus });
+          rounds.push({ grid: grid, win: res.win, gain: gain, sum: sum, free: free, bonus: res.bonus });
           played++;
         } while (free > 0 && played < 200);
         var finalMult = Math.min(CAP, sum);
@@ -121,23 +138,35 @@
 
         var index = 0;
         (function run() {
-          var round = rounds[index], frame = 0;
+          var round = rounds[index];
+          var fast = index > 0;
           ctx.message(index ? 'Фриспин ' + index : 'Барабаны крутятся…');
-          var id = ctx.interval(function () {
-            frame++;
-            var stopped = Math.max(0, Math.floor((frame - 4) / 3));
-            show(round.grid, round.win, stopped);
-            if (stopped < 5) return;
-            clearInterval(id);
-            status.textContent = round.free || index ? 'Фриспинов осталось: ' + round.free + ' · Накоплено x' + round.sum.toFixed(2) : '10 линий';
-            if (round.bonus) { G.ui.toast('Бонус: 10 фриспинов!', 'good'); G.ui.sound('win'); }
+          counter.textContent = '\u00a0';
+          var length = 0;
+          round.grid.forEach(function (col, c) {
+            var count = fill(c, col, shown[c]);
+            var strip = reels[c].firstChild;
+            var duration = (fast ? 420 : 750) + c * (fast ? 100 : 220);
+            length = Math.max(length, duration);
+            if (strip.animate) {
+              strip.animate(
+                [{ transform: 'translateY(' + -(count - 3) / count * 100 + '%)' }, { transform: 'translateY(0)' }],
+                { duration: duration, easing: 'cubic-bezier(.2,.75,.3,1.08)', fill: 'backwards' });
+            }
+            ctx.timeout(function () { G.ui.sound('tick'); }, duration - 60);
+          });
+          shown = round.grid;
+          ctx.timeout(function () {
+            round.grid.forEach(function (col, c) { fill(c, col, null, round.win); });
+            status.textContent = round.free || index ? 'Фриспинов: ' + round.free + ' · накоплено x' + round.sum.toFixed(2) : '10 линий';
+            if (round.gain) { counter.innerHTML = '<b class="gold-text">+' + G.ui.money(Math.round(stake * round.gain * 100) / 100) + '</b>'; G.ui.sound('coin'); }
+            if (round.bonus) { G.ui.toast('Бонус: 10 фриспинов!', 'good'); G.ui.sound('big'); G.ui.confetti(50); }
             index++;
-            if (index < rounds.length) ctx.timeout(run, round.bonus ? 1500 : 600);
+            if (index < rounds.length) ctx.timeout(run, round.bonus ? 1500 : 550);
             else finish();
-          }, 70);
+          }, length + 60);
         })();
       });
-      show(spinGrid(), null, 5);
     }
   });
 

@@ -4,7 +4,10 @@ G.state = (function () {
   var KEY = 'gamble-save-v1';
   var PERIOD = 3 * 60 * 1000;
   var listeners = [];
-  var data = { balance: 1000, bet: 10, lastResult: null, loans: [], sound: true };
+  var data = {
+    balance: 1000, bet: 10, lastResult: null, loans: [], sound: true,
+    stats: { rounds: 0, bestWin: 0, bestMult: 0 }
+  };
 
   try {
     var saved = JSON.parse(localStorage.getItem(KEY));
@@ -44,6 +47,13 @@ G.state = (function () {
     borrowed: function () {
       return data.loans.reduce(function (s, l) { return s + l.principal; }, 0);
     },
+    // Миллисекунды до ближайшего начисления по долгу или null
+    nextAccrual: function () {
+      if (!data.loans.length) return null;
+      return Math.min.apply(null, data.loans.map(function (l) {
+        return PERIOD - ((Date.now() - l.takenAt) % PERIOD);
+      }));
+    },
     spend: function (amount) {
       amount = cents(amount);
       if (!(amount > 0) || amount > data.balance) return false;
@@ -56,7 +66,15 @@ G.state = (function () {
       save();
     },
     setBet: function (v) { data.bet = v; save(); },
-    setResult: function (r) { data.lastResult = r; save(); },
+    setResult: function (r) {
+      data.lastResult = r;
+      data.stats.rounds++;
+      if (r.payout > r.stake) {
+        data.stats.bestWin = Math.max(data.stats.bestWin, cents(r.payout - r.stake));
+        data.stats.bestMult = Math.max(data.stats.bestMult, cents(r.payout / r.stake));
+      }
+      save();
+    },
     toggleSound: function () { data.sound = !data.sound; save(); },
     takeLoan: function (amount) {
       data.loans.push({ principal: amount, remaining: amount * 2, takenAt: Date.now(), applied: 0 });
