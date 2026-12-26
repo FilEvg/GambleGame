@@ -4,10 +4,13 @@ G.state = (function () {
   var KEY = 'gamble-save-v1';
   var PERIOD = 3 * 60 * 1000;
   var listeners = [];
-  var data = {
-    balance: 1000, bet: 10, lastResult: null, loans: [], sound: true,
-    stats: { rounds: 0, bestWin: 0, bestMult: 0 }
-  };
+  function defaults() {
+    return {
+      balance: 1000, bet: 10, lastResult: null, loans: [], sound: true,
+      stats: { rounds: 0, bestWin: 0, bestMult: 0 }
+    };
+  }
+  var data = defaults();
 
   try {
     var saved = JSON.parse(localStorage.getItem(KEY));
@@ -96,6 +99,11 @@ G.state = (function () {
       data.balance = cents(data.balance - pay);
       save();
       return pay;
+    },
+    reset: function () {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      Object.assign(data, defaults());
+      listeners.forEach(function (fn) { fn(); });
     }
   };
 })();

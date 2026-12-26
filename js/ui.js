@@ -2,6 +2,7 @@ window.G = window.G || {};
 
 G.ui = (function () {
   var cleanup = null;
+  var closeModal = null;
   var sounds = {
     click: 'assets/audio/click.wav',
     win: 'assets/audio/win.wav',
@@ -105,6 +106,7 @@ G.ui = (function () {
   }
 
   function leave() {
+    if (closeModal) closeModal();
     if (cleanup) { var fn = cleanup; cleanup = null; fn(); }
   }
 
@@ -139,6 +141,52 @@ G.ui = (function () {
     });
   });
 
+  function resetGame() {
+    G.state.reset();
+    filter = 'all';
+    lastPlayed = {};
+    menu();
+    sound('click');
+    toast('Игра сброшена к начальному состоянию');
+  }
+
+  function confirmReset() {
+    if (closeModal) closeModal();
+    var prevFocus = document.activeElement;
+    var backdrop = el('div', 'modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'reset-title');
+    var box = backdrop.appendChild(el('div', 'panel modal',
+      '<h2 id="reset-title">Сбросить игру?</h2>' +
+      '<p class="muted">Баланс, займы, статистика, ставка и настройки звука вернутся к исходному состоянию, как при первом запуске.</p>'));
+    var actions = box.appendChild(el('div', 'actions'));
+
+    function close(restoreFocus) {
+      document.removeEventListener('keydown', onKey);
+      closeModal = null;
+      backdrop.remove();
+      if (restoreFocus && prevFocus && document.contains(prevFocus)) prevFocus.focus();
+    }
+
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(true); }
+    }
+
+    closeModal = function () { close(false); };
+    var cancel = button('Отмена', '', function () { sound('click'); close(true); });
+    var confirm = button('Сбросить', 'danger', function () {
+      close(false);
+      resetGame();
+    });
+    actions.appendChild(cancel);
+    actions.appendChild(confirm);
+    backdrop.addEventListener('click', function (e) { if (e.target === backdrop) close(true); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(backdrop);
+    cancel.focus();
+  }
+
   function menu() {
     var s = screen('Gamble', null, 'menu-screen');
     var layout = s.appendChild(el('div', 'menu-layout'));
@@ -168,7 +216,13 @@ G.ui = (function () {
       snd.innerHTML = icon('<path d="M4 9v6h4l5 4V5L8 9z"/>' + (on ? '<path d="M16 9a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12"/>' : '<path d="m16 9 6 6m0-6-6 6"/>')) + (on ? 'Звук: вкл' : 'Звук: выкл');
     }
     label();
-    foot.appendChild(snd);
+    var footActions = foot.appendChild(el('div', 'footer-actions'));
+    footActions.appendChild(snd);
+    var rst = button(icon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>') + 'Сброс', 'small danger', function () {
+      sound('click');
+      confirmReset();
+    });
+    footActions.appendChild(rst);
   }
 
   function select() {
@@ -399,6 +453,7 @@ G.ui = (function () {
 
   // Пробел или Enter вне полей запускает главное действие
   document.addEventListener('keydown', function (e) {
+    if (document.querySelector('.modal-backdrop')) return;
     if (e.code !== 'Space' && e.key !== 'Enter') return;
     if (e.repeat || /^(INPUT|BUTTON|SUMMARY|TEXTAREA)$/.test(e.target.tagName)) return;
     var b = document.querySelector('.actions .btn.gold:not(:disabled)') || document.querySelector('.actions .btn:not(:disabled)');

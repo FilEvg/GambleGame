@@ -63,6 +63,8 @@ button, input { font: inherit; color: inherit; }
 .btn:disabled { opacity: .42; cursor: default; }
 .btn:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .btn.gold, .btn.active { background: linear-gradient(180deg, var(--gold-light), var(--gold) 55%, #ad8721); color: #1c1605; border-color: #ffe9a0; box-shadow: 0 3px 0 #6d520c, 0 6px 16px rgba(212,175,55,.22); }
+.btn.danger { border-color: rgba(240,115,106,.75); color: #ffd4d0; background: linear-gradient(180deg, #4b201e, #24100f); box-shadow: 0 3px 0 #140707, 0 6px 14px rgba(0,0,0,.25); }
+.btn.danger:hover:not(:disabled) { border-color: var(--bad); }
 .btn.small { min-height: 44px; padding: 6px 12px; }
 .btn.shine { overflow: hidden; }
 .btn.shine::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: shine 3.2s infinite; }
@@ -81,7 +83,8 @@ svg.art { width: 100%; height: 100%; display: block; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: .74em; color: var(--muted); }
 .stats div { background: rgba(0,0,0,.26); border-radius: 12px; padding: 8px 4px; }
 .stats b { display: block; font-size: 1.35em; color: var(--text); overflow-wrap: anywhere; }
-.footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); }
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); }
+.footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 
 /* Выбор игры */
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -319,6 +322,11 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 40px; border-radius: 
 /* Уведомления и эффекты */
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); background: #000e; border: 1px solid var(--gold); border-radius: 14px; padding: 12px 18px; z-index: 30; text-align: center; animation: toast-in .25s ease-out; }
 .toast.bad { border-color: var(--bad); }
+.modal-backdrop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(0,0,0,.68); animation: fade-in .18s ease-out; }
+.modal { width: min(100%, 400px); display: flex; flex-direction: column; gap: 12px; text-align: center; border-color: rgba(212,175,55,.75); animation: pop .2s ease-out; }
+.modal h2 { font-size: 1.25em; color: var(--gold-light); }
+.modal p { line-height: 1.45; }
+.modal .actions .btn { flex: 1 1 120px; }
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
 .confetti i { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; animation: fall 2s linear forwards; }
 .bigwin { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 25; background: radial-gradient(circle, #000b, transparent 70%); animation: bigwin 2.3s forwards; }
@@ -402,6 +410,7 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 40px; border-radius: 
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 20px); } }
 @keyframes fall { to { transform: translate(var(--dx), 108vh) rotate(var(--rot)); } }
 @keyframes bigwin { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .logo, .hero img, .btn.shine::after { animation: none; }
